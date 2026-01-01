@@ -4,58 +4,103 @@ const imagenPublicacion = document.getElementById("image-input");
 const botonPublicacion = document.getElementById("boton-publicar");
 const contenedor = document.getElementById("contenedor");
 
-botonPublicacion.addEventListener("click", function (event) {
-  event.preventDefault();
 
-  const file = imagenPublicacion.files[0];
-  const titulo = tituloPublicacion.value.trim();
-  const descripcion = descripcionPublicacion.value.trim();
+function obtenerPublicacion() {
+  return JSON.parse(localStorage.getItem("publicacion")) || [];
+}
 
-  if (titulo === "" || descripcion === "" || !file) {
-    contenedor.textContent = "Por favor rellana todos los campos";
-    return;
-  }
+function guardarPublicacion(publicaciones) {
+  localStorage.setItem("publicacion", JSON.stringify(publicaciones));
+}
 
+
+// Convertir imagen a Base64
+function convertirImagenBase64(file, callback) {
+  const reader = new FileReader();
+  reader.onload = function () {
+    callback(reader.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+function crearCard(publicacion) {
   const card = document.createElement("section");
   card.classList.add("card");
 
   const img = document.createElement("img");
+  img.src = publicacion.imagen;
+
   const tituloCard = document.createElement("h2");
+  tituloCard.textContent = publicacion.titulo;
+
   const parrafo = document.createElement("p");
+  parrafo.textContent = publicacion.descripcion;
+
+  const div = document.createElement("div");
   const botonContador = document.createElement("button");
   const icono = document.createElement("span");
 
-  tituloCard.textContent = titulo;
-  parrafo.textContent = descripcion;
-  botonContador.textContent = 0;
+  botonContador.textContent = publicacion.likes;
   icono.innerHTML = "&hearts;";
-
   icono.classList.add("corazon");
 
+  // Likes 
   botonContador.addEventListener("click", function () {
-    let contador = Number(botonContador.textContent);
-    contador += 1;
-    botonContador.textContent = contador
-    icono.style.color = "red"
-  })
+    publicacion.likes++;
+    botonContador.textContent = publicacion.likes;
+    icono.style.color = "red";
 
+    const publicaciones = obtenerPublicacion();
+    guardarPublicacion(publicaciones);
+  });
 
-  if (file && file.type.startsWith("image/")) {
-    const imageUrl = URL.createObjectURL(file);
-    img.src = imageUrl;
-    // Guardamos la URL para luego liberarla si es necesario
-    img.dataset.currentUrl = imageUrl;
-  }
+  div.appendChild(icono);
+  div.appendChild(botonContador);
 
   card.appendChild(tituloCard);
   card.appendChild(parrafo);
   card.appendChild(img);
-  card.appendChild(icono);
-  card.appendChild(botonContador);
+  card.appendChild(div);
 
   contenedor.appendChild(card);
+}
 
-  tituloPublicacion.value = "";
-  descripcionPublicacion.value = "";
-  imagenPublicacion.value = "";
+// Publicacion 
+botonPublicacion.addEventListener("click", function (event) {
+  event.preventDefault();
+
+  const titulo = tituloPublicacion.value.trim();
+  const descripcion = descripcionPublicacion.value.trim();
+  const file = imagenPublicacion.files[0];
+
+  if (titulo === "" || descripcion === "" || !file) {
+    contenedor.textContent = "Por favor rellena todos los campos";
+    return;
+  }
+
+  convertirImagenBase64(file, function (imagenBase64) {
+    const publicaciones = obtenerPublicacion();
+
+    const nuevaPublicacion = {
+      titulo,
+      descripcion,
+      imagen: imagenBase64,
+      likes: 0
+    };
+
+    publicaciones.push(nuevaPublicacion);
+    guardarPublicacion(publicaciones);
+
+    crearCard(nuevaPublicacion);
+
+    // Limpiar formulario
+    tituloPublicacion.value = "";
+    descripcionPublicacion.value = "";
+    imagenPublicacion.value = "";
+  });
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+  const publicaciones = obtenerPublicacion();
+  publicaciones.forEach(crearCard);
 });
